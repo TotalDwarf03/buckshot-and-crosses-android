@@ -30,7 +30,7 @@ import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 private const val HOME_ROUTE = "home"
 private const val GAME_ROUTE = "game"
 
-private const val projectURL = "https://github.com/TotalDwarf03/buckshot-and-crosses-android/"
+private const val PROJECT_URL = "https://github.com/TotalDwarf03/buckshot-and-crosses-android/"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,11 +44,11 @@ class MainActivity : ComponentActivity() {
                     Box(modifier = Modifier.padding(innerPadding)) {
                         NavHost(
                             navController = navController,
-                            startDestination = HOME_ROUTE
+                            startDestination = HOME_ROUTE,
                         ) {
                             composable(HOME_ROUTE) {
                                 HomeScreen(
-                                    onStartGame = { navController.navigate(GAME_ROUTE) }
+                                    onStartGame = { navController.navigate(GAME_ROUTE) },
                                 )
                             }
 
@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                                 Game(
                                     onBackHome = {
                                         navController.popBackStack()
-                                    }
+                                    },
                                 )
                             }
                         }
@@ -74,13 +74,13 @@ fun HomeScreen(onStartGame: () -> Unit) {
             .fillMaxSize()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = "Buckshot and Crosses",
             fontSize = 36.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
         )
         Spacer(modifier = Modifier.height(12.dp))
         Button(onClick = onStartGame) {
@@ -88,7 +88,7 @@ fun HomeScreen(onStartGame: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(12.dp))
         val uriHandler = LocalUriHandler.current
-        Button(onClick = { uriHandler.openUri(projectURL) }) {
+        Button(onClick = { uriHandler.openUri(PROJECT_URL) }) {
             Text(text = "View Project on GitHub", fontSize = 18.sp)
         }
     }
