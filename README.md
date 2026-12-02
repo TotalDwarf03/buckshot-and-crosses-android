@@ -1,0 +1,102 @@
+# Buckshot and Crosses
+
+A native Android adaptation of Buckshot and Crosses, which gives a Buckshot Roulette flavour to
+classic noughts and crosses.
+
+Original Web Project: [Buckshot and Crosses](https://github.com/TotalDwarf03/buckshot-and-crosses)
+
+This project was created as part of IS3S664 - Advanced Internet and Mobile Computing at the
+University of South Wales (USW).
+
+The curriculum for the module can be found
+here: [IS3S664 - Advanced Internet and Mobile Computing](https://curriculum.southwales.ac.uk/Module/Details?moduleId=MOD009108)
+
+## Getting Started
+
+TODO
+
+## About the Game
+
+TODO
+
+## CI
+
+The [CI workflow](.github/workflows/ci.yml) runs four independent jobs on pull
+requests, pushes to `main`, and manual dispatch:
+
+- Running tests
+- Verifying the project builds
+- Linting
+- Formatting
+
+The workflow passes when all four jobs succeed. A failed check fails its job
+and the workflow.
+
+CI uses Temurin JDK 25, Android SDK platform 37, and the project's Gradle wrapper.
+Gradle dependencies are cached using `gradle/actions/setup-gradle`.
+
+Run the commands below from the repository root with JDK 25 and Android SDK
+platform 37 installed. Configure the SDK location through Android Studio's
+`local.properties` or the `ANDROID_HOME` environment variable. On Windows, use
+`gradlew.bat` instead of `./gradlew`.
+
+### Testing
+
+Local unit tests use **JUnit 4**, run through the Android Gradle Plugin. They run
+on the JVM without an emulator:
+
+```sh
+./gradlew :app:testDebugUnitTest
+```
+
+Instrumented device tests in `app/src/androidTest` are not run by CI.
+
+### Project Build
+
+The **Android Gradle Plugin** compiles Kotlin code and packages resources into a
+debug APK:
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+This job does not create or publish a release build.
+
+### Linting
+
+**Android Lint**, provided by the Android Gradle Plugin, checks for Android
+correctness, accessibility, performance, and resource issues:
+
+```sh
+./gradlew :app:lintDebug
+```
+
+### Formatting
+
+**Spotless** uses **ktlint** to enforce formatting for Kotlin source files and
+Gradle Kotlin scripts. The configuration in `build.gradle.kts` allows
+capitalised function names for `@Composable` functions.
+
+Check formatting without modifying files, as CI does:
+
+```sh
+./gradlew spotlessCheck
+```
+
+Apply formatting fixes locally:
+
+```sh
+./gradlew spotlessApply
+```
+
+Review and stage the resulting changes before committing. Android Studio's
+built-in formatter may differ from these rules; Spotless is the source of truth
+for CI.
+
+## Credits and Acknowledgements
+
+- Game inspired
+  by [Buckshot Roulette](https://store.steampowered.com/app/2835570/Buckshot_Roulette/), developed
+  by Mike Klubnika.
+- Audio and music largely taken from Buckshot Roulette, alongside some non-copyrighted sound
+  effects.

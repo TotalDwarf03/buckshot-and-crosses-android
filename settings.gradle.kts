@@ -24,4 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Buckshot and Crosses"
 include(":app")
- 
