@@ -21,6 +21,8 @@ TODO
 
 ## CI
 
+### Kotlin / Android
+
 The [CI workflow](.github/workflows/ci.yml) runs four independent jobs on pull
 requests, pushes to `main`, and manual dispatch:
 
@@ -28,6 +30,9 @@ requests, pushes to `main`, and manual dispatch:
 - Verifying the project builds
 - Linting
 - Formatting
+
+The workflow will only run when changes are made in the `app` or `gradle` directories,
+or to the workflow itself.
 
 The workflow passes when all four jobs succeed. A failed check fails its job
 and the workflow.
@@ -40,7 +45,7 @@ platform 37 installed. Configure the SDK location through Android Studio's
 `local.properties` or the `ANDROID_HOME` environment variable. On Windows, use
 `gradlew.bat` instead of `./gradlew`.
 
-### Testing
+#### Testing
 
 Local unit tests use **JUnit 4**, run through the Android Gradle Plugin. They run
 on the JVM without an emulator:
@@ -51,7 +56,7 @@ on the JVM without an emulator:
 
 Instrumented device tests in `app/src/androidTest` are not run by CI.
 
-### Project Build
+#### Project Build
 
 The **Android Gradle Plugin** compiles Kotlin code and packages resources into a
 debug APK:
@@ -62,7 +67,7 @@ debug APK:
 
 This job does not create or publish a release build.
 
-### Linting
+#### Linting
 
 **Android Lint**, provided by the Android Gradle Plugin, checks for Android
 correctness, accessibility, performance, and resource issues:
@@ -71,7 +76,7 @@ correctness, accessibility, performance, and resource issues:
 ./gradlew :app:lintDebug
 ```
 
-### Formatting
+#### Formatting
 
 **Spotless** uses **ktlint** to enforce formatting for Kotlin source files and
 Gradle Kotlin scripts. The configuration in `build.gradle.kts` allows
@@ -93,6 +98,21 @@ Review and stage the resulting changes before committing. Android Studio's
 built-in formatter may differ from these rules; Spotless is the source of truth
 for CI.
 
+### Docs / Markdown
+
+Markdownlint is used to ensure documentation is consistently formatted.
+This is run via GitHub Actions and is defined in
+the [Markdownlint workflow](.github/workflows/markdownlint.yml).
+
+To run Markdownlint locally, you will need to have Node.js and npm installed.
+You can then run Markdownlint using the following command:
+
+```bash
+npx markdownlint . --fix
+```
+
+This will lint all Markdown files in the project and automatically fix any issues that can be fixed.
+
 ## Credits and Acknowledgements
 
 - Game inspired
@@ -100,3 +120,4 @@ for CI.
   by Mike Klubnika.
 - Audio and music largely taken from Buckshot Roulette, alongside some non-copyrighted sound
   effects.
+- [Markdownlint-cli](https://github.com/igorshubovych/markdownlint-cli)
