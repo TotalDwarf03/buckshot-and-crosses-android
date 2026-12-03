@@ -127,7 +127,6 @@ fun Game() {
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )
-
             }
         }
     }
@@ -148,4 +147,3 @@ fun GamePreview() {
         Game()
     }
 }
-

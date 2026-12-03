@@ -21,6 +21,9 @@ TODO
 
 ## CI
 
+> **Note:** All commands ran in CI are available via a Makefile at the root of the repository.
+> Run `make` to see all the available commands.
+
 ### Kotlin / Android
 
 The [CI workflow](.github/workflows/ci.yml) runs four independent jobs on pull
