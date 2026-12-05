@@ -109,7 +109,10 @@ class ShellGenerationTest {
     fun generateShells_sizeIsAlwaysBetweenThreeAndFive() {
         repeat(repeats) {
             val shells = generateShells()
-            assertTrue("Expected 3..5 shells, got ${shells.size}", shells.size in 3..5)
+            assertTrue(
+                "Expected $MIN_SHELL_COUNT..$MAX_SHELL_COUNT shells, got ${shells.size}",
+                shells.size in MIN_SHELL_COUNT..MAX_SHELL_COUNT,
+            )
         }
     }
 

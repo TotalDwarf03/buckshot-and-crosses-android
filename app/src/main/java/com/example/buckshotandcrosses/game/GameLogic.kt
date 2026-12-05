@@ -1,5 +1,8 @@
 package com.example.buckshotandcrosses.game
 
+const val MIN_SHELL_COUNT = 3
+const val MAX_SHELL_COUNT = 5
+
 private val winningCombinations = listOf(
     listOf(0, 1, 2),
     listOf(3, 4, 5),
@@ -14,8 +17,8 @@ private val winningCombinations = listOf(
 fun generateShells(): List<ShellType> {
     val shellTypes = listOf(ShellType.X, ShellType.O, ShellType.BLANK)
 
-    // Keep between 3 and 5 shells, always including at least one X and one O.
-    val shellCount = (3..5).random()
+    // Keep between MIN and MAX shells, always including at least one X and one O.
+    val shellCount = (MIN_SHELL_COUNT..MAX_SHELL_COUNT).random()
     val shells = mutableListOf(ShellType.X, ShellType.O)
     repeat(shellCount - 2) {
         shells.add(shellTypes.random())
