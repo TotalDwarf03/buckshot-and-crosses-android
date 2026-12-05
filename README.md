@@ -11,6 +11,16 @@ University of South Wales (USW).
 The curriculum for the module can be found
 here: [IS3S664 - Advanced Internet and Mobile Computing](https://curriculum.southwales.ac.uk/Module/Details?moduleId=MOD009108)
 
+## Disclaimer
+
+Since this is a rebuild of the web game, documentation around the game itself (i.e. dealer logic /
+items)
+is a lot more sparse. The documentation within `/docs` will be mainly related to the Kotlin /
+Android specific implementation.
+
+If you want more information about the game, please see the original project repository linked
+above.
+
 ## Getting Started
 
 TODO
