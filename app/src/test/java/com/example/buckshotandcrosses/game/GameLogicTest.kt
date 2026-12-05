@@ -9,7 +9,7 @@ class BuildSortedShellPreviewTest {
     @Test
     fun buildSortedShellPreview_ordersShellsAsXThenOThenBlank() {
         val sorted = buildSortedShellPreview(
-            listOf(ShellType.BLANK, ShellType.O, ShellType.X, ShellType.BLANK, ShellType.O)
+            listOf(ShellType.BLANK, ShellType.O, ShellType.X, ShellType.BLANK, ShellType.O),
         )
 
         assertEquals(
@@ -122,4 +122,3 @@ class ShellGenerationTest {
         }
     }
 }
-
