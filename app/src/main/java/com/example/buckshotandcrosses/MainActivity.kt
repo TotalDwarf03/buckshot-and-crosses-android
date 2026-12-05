@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +44,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -149,13 +152,83 @@ fun generateShells(): List<String> {
     return shells
 }
 
+private fun buildSortedShellPreview(shells: List<String>): List<String> {
+    val shellSortOrder = mapOf(
+        "x" to 0,
+        "o" to 1,
+        "blank" to 2,
+    )
+
+    // Reveal in deterministic order so players see composition, not firing order.
+    return shells.sortedBy { shellSortOrder[it] ?: Int.MAX_VALUE }
+}
+
 @Composable
 fun Grid() {
     var board by rememberSaveable { mutableStateOf(List<String?>(9) { null }) }
     var shells by remember { mutableStateOf(generateShells()) }
+    var previewShellStack by remember { mutableStateOf(emptyList<String>()) }
+    var showChamberPreview by remember { mutableStateOf(false) }
+    var chamberPreviewJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column {
+    fun playChamberPreview(nextShells: List<String>) {
+        val revealOrder = buildSortedShellPreview(nextShells)
+
+        chamberPreviewJob?.cancel()
+        chamberPreviewJob = scope.launch {
+            showChamberPreview = true
+            previewShellStack = emptyList()
+
+            for (shell in revealOrder) {
+                // Queue behavior: append each shell at the end as it is revealed.
+                previewShellStack = previewShellStack + shell
+                delay(320.milliseconds)
+            }
+
+            // Hold briefly so the player can memorize the pattern.
+            delay(900.milliseconds)
+
+            while (previewShellStack.isNotEmpty()) {
+                // Queue behavior: remove from the front one by one.
+                previewShellStack = previewShellStack.drop(1)
+                delay(260.milliseconds)
+            }
+
+            showChamberPreview = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        playChamberPreview(shells)
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (showChamberPreview) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(bottom = 16.dp),
+            ) {
+                Text(
+                    text = "Chambering shells...",
+                    autoSize = TextAutoSize.StepBased(maxFontSize = 20.sp),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (shell in previewShellStack) {
+                        ShellIcon(
+                            shell = shell,
+                            size = 56.dp,
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                    }
+                }
+            }
+        }
+
         for (row in 0..2) {
             Row {
                 for (col in 0..2) {
@@ -163,31 +236,41 @@ fun Grid() {
                     Cell(
                         symbol = board[index],
                         onClick = {
-                            if (shells.isEmpty()) {
-                                shells = generateShells()
-
-                                // TODO: Figure out how to display this to user
-                            }
+                            // Prevent user from shooting another shot during animation.
+                            if (showChamberPreview) return@Cell
 
                             if (board[index] == null) {
                                 val nextShell = shells.first()
                                 shells = shells.drop(1)
 
-                                val updatedBoard = board.toMutableList().apply {
-                                    this[index] = nextShell
-                                }
-                                board = updatedBoard
+                                var newRound = false
 
-                                // TODO: Win logic + Turns
-
-                                // Check for a draw
-                                if (board.all { it != null }) {
-                                    // Reset the game after a draw
-                                    scope.launch {
-                                        delay(500.milliseconds)
-                                        board = List(9) { null }
-                                        shells = generateShells()
+                                // Only update the board if a live shell is fired
+                                if (nextShell != "blank") {
+                                    val updatedBoard = board.toMutableList().apply {
+                                        this[index] = nextShell
                                     }
+                                    board = updatedBoard
+
+                                    // TODO: Win logic + Turns
+
+                                    // Check for a draw
+                                    if (board.all { it != null }) {
+                                        // Reset the game after a draw
+                                        scope.launch {
+                                            delay(500.milliseconds)
+                                            board = List(9) { null }
+                                            newRound = true
+                                        }
+                                    }
+                                }
+
+                                // If shells are empty after fire or a new round starts,
+                                // Regenerate shells
+                                if (shells.isEmpty() || newRound) {
+                                    val nextShells = generateShells()
+                                    shells = nextShells
+                                    playChamberPreview(nextShells)
                                 }
                             }
                         },
@@ -195,6 +278,31 @@ fun Grid() {
                 }
             }
         }
+    }
+}
+
+// TODO: Update shell icon for real game art
+@Composable
+fun ShellIcon(
+    shell: String,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                RoundedCornerShape(8.dp)
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = shell,
+            autoSize = TextAutoSize.StepBased(maxFontSize = 26.sp),
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -207,12 +315,9 @@ fun Cell(symbol: String?, onClick: () -> Unit) {
             .clickable(enabled = symbol == null) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = symbol ?: "",
-            autoSize = TextAutoSize.StepBased(maxFontSize = 48.sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        if (symbol != null) {
+            ShellIcon(shell = symbol, size = 60.dp)
+        }
     }
 }
 
