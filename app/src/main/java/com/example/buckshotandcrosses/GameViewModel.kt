@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.buildSortedShellPreview
+import com.example.buckshotandcrosses.game.dealerTurn
 import com.example.buckshotandcrosses.game.generateShells
 import com.example.buckshotandcrosses.game.resolveShot
 import kotlinx.coroutines.Job
@@ -20,6 +21,7 @@ private val ROUND_RESET_DELAY = 500.milliseconds
 private val SHELL_REVEAL_STEP_DELAY = 320.milliseconds
 private val SHELL_REVEAL_HOLD_DELAY = 900.milliseconds
 private val SHELL_HIDE_STEP_DELAY = 260.milliseconds
+private val ANIMATION_POLL_DELAY = 16.milliseconds
 
 class GameViewModel : ViewModel() {
     var state by mutableStateOf(GameState(shells = generateShells()))
@@ -32,6 +34,7 @@ class GameViewModel : ViewModel() {
         private set
 
     private var chamberPreviewJob: Job? = null
+    private var dealerTurnJob: Job? = null
     private var hasStartedInitialPreview = false
 
     fun startInitialPreview() {
@@ -75,7 +78,54 @@ class GameViewModel : ViewModel() {
             reloadShells()
         }
 
-        // TODO(dealer): trigger dealer turn after user shot resolves.
+        scheduleDealerTurnAfterAnimations()
+    }
+
+    private fun scheduleDealerTurnAfterAnimations() {
+        dealerTurnJob?.cancel()
+        dealerTurnJob = viewModelScope.launch {
+            waitForAnimationsToFinish()
+            applyDealerTurn()
+        }
+    }
+
+    private suspend fun waitForAnimationsToFinish() {
+        while (isAnyAnimationPlaying()) {
+            delay(ANIMATION_POLL_DELAY)
+        }
+    }
+
+    private fun isAnyAnimationPlaying(): Boolean = showChamberPreview
+
+    private fun applyDealerTurn() {
+        val dealerResolution = dealerTurn(state)
+        val shellsAfterDealer = removeOneShell(state.shells, dealerResolution.firedShell)
+
+        state = state.copy(
+            board = dealerResolution.board,
+            shells = shellsAfterDealer,
+        )
+
+        if (dealerResolution.isWin || dealerResolution.isDraw) {
+            viewModelScope.launch {
+                delay(ROUND_RESET_DELAY)
+                startNewRound()
+            }
+            return
+        }
+
+        if (shellsAfterDealer.isEmpty()) {
+            reloadShells()
+        }
+    }
+
+    private fun removeOneShell(shells: List<ShellType>, shellToRemove: ShellType): List<ShellType> {
+        val removalIndex = shells.indexOf(shellToRemove)
+        if (removalIndex == -1) return shells
+
+        val mutableShells = shells.toMutableList()
+        mutableShells.removeAt(removalIndex)
+        return mutableShells
     }
 
     private fun startNewRound() {
