@@ -13,10 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.buckshotandcrosses.DealerDialogue
 import com.example.buckshotandcrosses.GameViewModel
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.Turn
+import com.example.buckshotandcrosses.ui.component.DealerDialogueNotification
 import com.example.buckshotandcrosses.ui.component.Grid
 import com.example.buckshotandcrosses.ui.component.PumpShotgun
 import com.example.buckshotandcrosses.ui.component.ShellLoader
@@ -36,8 +38,10 @@ fun GameScreen() {
         previewShellQueue = gameViewModel.previewShellQueue,
         showChamberPreview = gameViewModel.showChamberPreview,
         shellLoaderMode = gameViewModel.shellLoaderMode,
+        dealerDialogue = gameViewModel.dealerDialogue,
         onCellClick = gameViewModel::onCellClick,
         onPumpShotgun = gameViewModel::pumpShotgun,
+        onDismissDialogue = gameViewModel::dismissDealerDialogue,
     )
 }
 
@@ -47,13 +51,21 @@ private fun GameScreenContent(
     previewShellQueue: List<ShellType>,
     showChamberPreview: Boolean,
     shellLoaderMode: ShellLoaderMode,
+    dealerDialogue: DealerDialogue?,
     onCellClick: (Int) -> Unit,
     onPumpShotgun: () -> Unit,
+    onDismissDialogue: () -> Unit,
 ) {
     val canPlayerAct = state.turn == Turn.PLAYER && !showChamberPreview
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        topBar = {
+            DealerDialogueNotification(
+                dialogue = dealerDialogue,
+                onDismiss = onDismissDialogue,
+            )
+        },
         floatingActionButton = {
             PumpShotgun(
                 onPumpShotgun = onPumpShotgun,
@@ -100,8 +112,10 @@ private fun GameScreenPreview() {
             previewShellQueue = listOf(ShellType.X, ShellType.O, ShellType.BLANK),
             showChamberPreview = true,
             shellLoaderMode = ShellLoaderMode.CHAMBERING,
+            dealerDialogue = DealerDialogue(id = 1, message = "Dealer: Watch closely."),
             onCellClick = {},
             onPumpShotgun = {},
+            onDismissDialogue = {},
         )
     }
 }

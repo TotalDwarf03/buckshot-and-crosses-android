@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
+import com.example.buckshotandcrosses.game.ShotResolution
 import com.example.buckshotandcrosses.game.Turn
 import com.example.buckshotandcrosses.game.buildSortedShellPreview
 import com.example.buckshotandcrosses.game.dealerTurn
@@ -26,7 +27,11 @@ private val SHELL_REVEAL_STEP_DELAY = 320.milliseconds
 private val SHELL_REVEAL_HOLD_DELAY = 900.milliseconds
 private val SHELL_HIDE_STEP_DELAY = 260.milliseconds
 private val PUMP_HOLD_DELAY = 650.milliseconds
+private val PUMP_TO_RELOAD_PAUSE_DELAY = 550.milliseconds
 private val ANIMATION_POLL_DELAY = 16.milliseconds
+private val DEALER_THINKING_DELAY = 850.milliseconds
+private val DEALER_POST_ACTION_DELAY = 900.milliseconds
+private val DEALER_DIALOGUE_READ_DELAY_MS = 1_800L
 
 class GameViewModel : ViewModel() {
     var state by mutableStateOf(GameState(shells = generateShells()))
@@ -41,9 +46,15 @@ class GameViewModel : ViewModel() {
     var shellLoaderMode by mutableStateOf(ShellLoaderMode.CHAMBERING)
         private set
 
+    var dealerDialogue by mutableStateOf<DealerDialogue?>(null)
+        private set
+
     private var chamberPreviewJob: Job? = null
     private var dealerTurnJob: Job? = null
+    private var turnHandoffJob: Job? = null
     private var hasStartedInitialPreview = false
+    private var dialogueIdCounter = 0L
+    private var lastDialogueShownAtMs = 0L
 
     fun startInitialPreview() {
         if (hasStartedInitialPreview) return
@@ -76,6 +87,8 @@ class GameViewModel : ViewModel() {
             turn = Turn.DEALER,
         )
 
+        announcePlayerShot(nextShell, resolution)
+
         if (resolution.isWin || resolution.isDraw) {
             viewModelScope.launch {
                 delay(ROUND_RESET_DELAY)
@@ -98,12 +111,19 @@ class GameViewModel : ViewModel() {
         applyPump(currentTurn = Turn.PLAYER)
     }
 
+    fun dismissDealerDialogue() {
+        dealerDialogue = null
+    }
+
     private fun scheduleDealerTurnAfterAnimations() {
         if (state.turn != Turn.DEALER) return
 
+        turnHandoffJob?.cancel()
         dealerTurnJob?.cancel()
         dealerTurnJob = viewModelScope.launch {
             waitForAnimationsToFinish()
+            delay(DEALER_THINKING_DELAY)
+            waitForDialogueReadTime()
             applyDealerTurn()
         }
     }
@@ -130,11 +150,15 @@ class GameViewModel : ViewModel() {
         state = state.copy(
             board = dealerResolution.board,
             shells = shellsAfterDealer,
-            turn = Turn.PLAYER,
+            turn = Turn.DEALER,
         )
+
+        announceDealerShot(dealerResolution)
 
         if (dealerResolution.isWin || dealerResolution.isDraw) {
             viewModelScope.launch {
+                delay(DEALER_POST_ACTION_DELAY)
+                waitForDialogueReadTime()
                 delay(ROUND_RESET_DELAY)
                 startNewRound()
             }
@@ -144,15 +168,31 @@ class GameViewModel : ViewModel() {
         if (shellsAfterDealer.isEmpty()) {
             reloadShells()
         }
+
+        turnHandoffJob?.cancel()
+        turnHandoffJob = viewModelScope.launch {
+            delay(DEALER_POST_ACTION_DELAY)
+            waitForDialogueReadTime()
+            state = state.copy(turn = Turn.PLAYER)
+        }
     }
 
     private fun applyPump(currentTurn: Turn) {
         val pumpResolution = resolvePump(state.shells, currentTurn) ?: return
+        val dealerHandingBackTurn =
+            currentTurn == Turn.DEALER && pumpResolution.nextTurn == Turn.PLAYER
+        val visibleTurn = if (dealerHandingBackTurn) {
+            Turn.DEALER
+        } else {
+            pumpResolution.nextTurn
+        }
 
         state = state.copy(
             shells = pumpResolution.remainingShells,
-            turn = pumpResolution.nextTurn,
+            turn = visibleTurn,
         )
+
+        announcePump(currentTurn, pumpResolution.ejectedShell)
 
         playPumpPreview(pumpResolution.ejectedShell)
 
@@ -163,6 +203,17 @@ class GameViewModel : ViewModel() {
 
         if (pumpResolution.nextTurn == Turn.DEALER) {
             scheduleDealerTurnAfterAnimations()
+            return
+        }
+
+        if (dealerHandingBackTurn) {
+            turnHandoffJob?.cancel()
+            turnHandoffJob = viewModelScope.launch {
+                waitForAnimationsToFinish()
+                delay(DEALER_POST_ACTION_DELAY)
+                waitForDialogueReadTime()
+                state = state.copy(turn = Turn.PLAYER)
+            }
         }
     }
 
@@ -170,12 +221,30 @@ class GameViewModel : ViewModel() {
         dealerTurnJob?.cancel()
         dealerTurnJob = viewModelScope.launch {
             waitForAnimationsToFinish()
+            delay(PUMP_TO_RELOAD_PAUSE_DELAY)
+            waitForDialogueReadTime()
             reloadShells()
 
             if (nextTurn == Turn.DEALER) {
                 waitForAnimationsToFinish()
                 applyDealerTurn()
+                return@launch
             }
+
+            if (state.turn != nextTurn) {
+                waitForAnimationsToFinish()
+                delay(DEALER_POST_ACTION_DELAY)
+                waitForDialogueReadTime()
+                state = state.copy(turn = nextTurn)
+            }
+        }
+    }
+
+    private suspend fun waitForDialogueReadTime() {
+        val elapsedMs = System.currentTimeMillis() - lastDialogueShownAtMs
+        val remainingMs = DEALER_DIALOGUE_READ_DELAY_MS - elapsedMs
+        if (remainingMs > 0) {
+            delay(remainingMs.milliseconds)
         }
     }
 
@@ -198,6 +267,53 @@ class GameViewModel : ViewModel() {
         val nextShells = generateShells()
         state = state.copy(shells = nextShells)
         playChamberPreview(nextShells)
+    }
+
+    private fun announcePlayerShot(shell: ShellType, resolution: ShotResolution) {
+        val key = when {
+            resolution.isWin -> DealerDialogueKey.PLAYER_WIN
+            resolution.isDraw -> DealerDialogueKey.RESET
+            shell == ShellType.BLANK -> DealerDialogueKey.BLANK
+            else -> null
+        }
+
+        key?.let(::showDealerDialogue)
+    }
+
+    private fun announceDealerShot(resolution: ShotResolution) {
+        val key = when {
+            resolution.isWin -> DealerDialogueKey.DEALER_WIN
+            resolution.isDraw -> DealerDialogueKey.RESET
+            resolution.firedShell == ShellType.BLANK -> DealerDialogueKey.MISTAKE
+            else -> DealerDialogueKey.PLAYER_TURN
+        }
+
+        showDealerDialogue(key)
+    }
+
+    private fun announcePump(currentTurn: Turn, ejectedShell: ShellType) {
+        val key = when (currentTurn) {
+            Turn.PLAYER -> if (ejectedShell == ShellType.BLANK) {
+                DealerDialogueKey.EJECT
+            } else {
+                DealerDialogueKey.LIVE
+            }
+
+            Turn.DEALER -> if (ejectedShell == ShellType.BLANK) {
+                null
+            } else {
+                DealerDialogueKey.MISTAKE
+            }
+        }
+
+        key?.let(::showDealerDialogue)
+    }
+
+    private fun showDealerDialogue(key: DealerDialogueKey) {
+        val message = chooseRandomDialogue(key)
+        dialogueIdCounter += 1
+        lastDialogueShownAtMs = System.currentTimeMillis()
+        dealerDialogue = DealerDialogue(id = dialogueIdCounter, message = message)
     }
 
     private fun playChamberPreview(nextShells: List<ShellType>) {
