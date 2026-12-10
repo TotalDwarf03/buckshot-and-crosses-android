@@ -28,10 +28,16 @@ private val CHAMBER_PREVIEW_SLOT_HEIGHT = 132.dp
 private val PREVIEW_SHELL_SIZE = 56.dp
 private val PREVIEW_SHELL_GAP = 6.dp
 
+enum class ShellLoaderMode {
+    CHAMBERING,
+    PUMPING,
+}
+
 @Composable
 fun ShellLoader(
     previewShellQueue: List<ShellType>,
     showChamberPreview: Boolean,
+    mode: ShellLoaderMode,
 ) {
     Box(
         modifier = Modifier
@@ -44,7 +50,10 @@ fun ShellLoader(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Chambering shells...",
+                    text = when (mode) {
+                        ShellLoaderMode.CHAMBERING -> "Chambering shells..."
+                        ShellLoaderMode.PUMPING -> "Pumping shotgun..."
+                    },
                     autoSize = TextAutoSize.StepBased(maxFontSize = 20.sp),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -88,6 +97,7 @@ private fun ShellLoaderPreview() {
         ShellLoader(
             previewShellQueue = listOf(ShellType.X, ShellType.O, ShellType.BLANK),
             showChamberPreview = true,
+            mode = ShellLoaderMode.CHAMBERING,
         )
     }
 }

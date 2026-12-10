@@ -16,8 +16,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.buckshotandcrosses.GameViewModel
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
+import com.example.buckshotandcrosses.game.Turn
 import com.example.buckshotandcrosses.ui.component.Grid
+import com.example.buckshotandcrosses.ui.component.PumpShotgun
 import com.example.buckshotandcrosses.ui.component.ShellLoader
+import com.example.buckshotandcrosses.ui.component.ShellLoaderMode
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 
 @Composable
@@ -32,7 +35,9 @@ fun GameScreen() {
         state = gameViewModel.state,
         previewShellQueue = gameViewModel.previewShellQueue,
         showChamberPreview = gameViewModel.showChamberPreview,
+        shellLoaderMode = gameViewModel.shellLoaderMode,
         onCellClick = gameViewModel::onCellClick,
+        onPumpShotgun = gameViewModel::pumpShotgun,
     )
 }
 
@@ -41,9 +46,21 @@ private fun GameScreenContent(
     state: GameState,
     previewShellQueue: List<ShellType>,
     showChamberPreview: Boolean,
+    shellLoaderMode: ShellLoaderMode,
     onCellClick: (Int) -> Unit,
+    onPumpShotgun: () -> Unit,
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+    val canPlayerAct = state.turn == Turn.PLAYER && !showChamberPreview
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        floatingActionButton = {
+            PumpShotgun(
+                onPumpShotgun = onPumpShotgun,
+                enabled = canPlayerAct && state.shells.isNotEmpty(),
+            )
+        },
+    ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             Column(
                 modifier = Modifier
@@ -55,11 +72,12 @@ private fun GameScreenContent(
                 ShellLoader(
                     previewShellQueue = previewShellQueue,
                     showChamberPreview = showChamberPreview,
+                    mode = shellLoaderMode,
                 )
 
                 Grid(
                     state = state,
-                    canShoot = !showChamberPreview,
+                    canShoot = canPlayerAct,
                     onCellClick = onCellClick,
                 )
             }
@@ -81,7 +99,9 @@ private fun GameScreenPreview() {
             state = GameState(board = previewBoard, shells = listOf(ShellType.X, ShellType.BLANK)),
             previewShellQueue = listOf(ShellType.X, ShellType.O, ShellType.BLANK),
             showChamberPreview = true,
+            shellLoaderMode = ShellLoaderMode.CHAMBERING,
             onCellClick = {},
+            onPumpShotgun = {},
         )
     }
 }

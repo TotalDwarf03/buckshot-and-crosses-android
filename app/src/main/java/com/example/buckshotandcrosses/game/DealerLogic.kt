@@ -43,7 +43,7 @@ fun dealerTurn(
     )
 }
 
-private fun mostLikelyShell(shells: List<ShellType>): ShellType? {
+fun mostLikelyShell(shells: List<ShellType>): ShellType? {
     if (shells.isEmpty()) return null
 
     val shellPriority = listOf(ShellType.X, ShellType.O, ShellType.BLANK)
