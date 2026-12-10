@@ -86,7 +86,7 @@ fun DealerDialogueNotification(
 
                             AnimatedContent(
                                 targetState = dialogue.message,
-                                label = "dealer-dialogue"
+                                label = "dealer-dialogue",
                             ) { message ->
                                 Text(
                                     text = message,
