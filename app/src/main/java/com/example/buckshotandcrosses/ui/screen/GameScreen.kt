@@ -26,10 +26,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.buckshotandcrosses.DealerDialogue
 import com.example.buckshotandcrosses.GameViewModel
+import com.example.buckshotandcrosses.R
 import com.example.buckshotandcrosses.game.GameItem
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.Turn
+import com.example.buckshotandcrosses.ui.audio.BackgroundMusicPlayer
+import com.example.buckshotandcrosses.ui.audio.GameSoundEffectPlayer
 import com.example.buckshotandcrosses.ui.component.DealerDialogueNotification
 import com.example.buckshotandcrosses.ui.component.Grid
 import com.example.buckshotandcrosses.ui.component.InventoryBottomSheet
@@ -68,6 +71,12 @@ fun GameScreen(
             onPlayerVictorious()
         }
     }
+
+    BackgroundMusicPlayer(rawResId = R.raw.background_music)
+    GameSoundEffectPlayer(
+        audioEvents = gameViewModel.pendingAudioEvents,
+        onEventConsumed = gameViewModel::consumeAudioEvent,
+    )
 
     if (showInventorySheet) {
         InventoryBottomSheet(

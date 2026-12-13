@@ -77,6 +77,9 @@ class GameViewModel : ViewModel() {
     var inventorySlots by mutableStateOf(List<GameItem?>(INVENTORY_SLOT_COUNT) { null })
         private set
 
+    var pendingAudioEvents by mutableStateOf(emptyList<GameAudioEvent>())
+        private set
+
     private var isDealerTurnSkipped = false
 
     private var chamberPreviewJob: Job? = null
@@ -84,6 +87,7 @@ class GameViewModel : ViewModel() {
     private var turnHandoffJob: Job? = null
     private var hasStartedInitialPreview = false
     private var dialogueIdCounter = 0L
+    private var audioEventIdCounter = 0L
     private var lastDialogueShownAtMs = 0L
 
     init {
@@ -123,6 +127,11 @@ class GameViewModel : ViewModel() {
             turn = Turn.DEALER,
         )
 
+        emitAudio(
+            if (nextShell == ShellType.BLANK) GameSoundEffect.BLANK_SHOT
+            else GameSoundEffect.LIVE_SHOT,
+        )
+
         announcePlayerShot(nextShell, resolution)
 
         if (resolution.isWin) {
@@ -131,6 +140,7 @@ class GameViewModel : ViewModel() {
                 playerWonRound = true,
             )
             playerRoundWins = roundWinProgress.currentRoundWins
+            emitAudio(GameSoundEffect.ROUND_LIGHT)
 
             viewModelScope.launch {
                 delay(ROUND_RESET_DELAY)
@@ -196,6 +206,7 @@ class GameViewModel : ViewModel() {
 
     private fun useJammer(): Boolean {
         isDealerTurnSkipped = true
+        emitAudio(GameSoundEffect.JAMMER)
         return true
     }
 
@@ -203,11 +214,13 @@ class GameViewModel : ViewModel() {
         val chamberedShell = state.shells.firstOrNull()
         if (chamberedShell == null) return false
         playFlashlightPreview(chamberedShell)
+        emitAudio(GameSoundEffect.FLASHLIGHT)
         return true
     }
 
     private fun useCigarettePack(): Boolean {
         playerHealth = (playerHealth + 1).coerceAtMost(maxPlayerHealth)
+        emitAudio(GameSoundEffect.CIGARETTE)
         return true
     }
 
@@ -218,11 +231,19 @@ class GameViewModel : ViewModel() {
             keepTurnAfterPump = true,
             announcePumpDialogue = false,
         )
-        return state.shells != shellsBefore
+        val usedSuccessfully = state.shells != shellsBefore
+        if (usedSuccessfully) {
+            emitAudio(GameSoundEffect.VODKA)
+        }
+        return usedSuccessfully
     }
 
     fun dismissDealerDialogue() {
         dealerDialogue = null
+    }
+
+    fun consumeAudioEvent(eventId: Long) {
+        pendingAudioEvents = pendingAudioEvents.filterNot { it.id == eventId }
     }
 
     private fun scheduleDealerTurnAfterAnimations() {
@@ -276,6 +297,11 @@ class GameViewModel : ViewModel() {
             turn = Turn.DEALER,
         )
 
+        emitAudio(
+            if (dealerResolution.firedShell == ShellType.BLANK) GameSoundEffect.BLANK_SHOT
+            else GameSoundEffect.LIVE_SHOT,
+        )
+
         announceDealerShot(dealerResolution)
 
         if (dealerResolution.isWin) {
@@ -283,6 +309,9 @@ class GameViewModel : ViewModel() {
                 currentHealth = playerHealth,
                 dealerWon = true,
             )
+            if (healthState.currentHealth < playerHealth) {
+                emitAudio(GameSoundEffect.LOSE_HEALTH)
+            }
             playerHealth = healthState.currentHealth
 
             viewModelScope.launch {
@@ -327,6 +356,7 @@ class GameViewModel : ViewModel() {
         announcePumpDialogue: Boolean = true,
     ) {
         val pumpResolution = resolvePump(state.shells, currentTurn) ?: return
+        emitAudio(GameSoundEffect.PUMP_SHOTGUN)
         val nextTurn = if (keepTurnAfterPump && currentTurn == Turn.PLAYER) {
             Turn.PLAYER
         } else {
@@ -474,14 +504,20 @@ class GameViewModel : ViewModel() {
         dialogueIdCounter += 1
         lastDialogueShownAtMs = System.currentTimeMillis()
         dealerDialogue = DealerDialogue(id = dialogueIdCounter, message = message)
+        emitAudio(GameSoundEffect.DEALER_TALK)
     }
 
     private fun addRandomItemToInventoryIfSpace() {
         val randomItem = GameItem.entries.random()
-        inventorySlots = addItemToInventoryIfSpace(
+        val updatedSlots = addItemToInventoryIfSpace(
             slots = inventorySlots,
             itemToAdd = randomItem,
         )
+        val itemWasAdded = updatedSlots != inventorySlots
+        inventorySlots = updatedSlots
+        if (itemWasAdded) {
+            emitAudio(GameSoundEffect.ITEM_PICKUP)
+        }
     }
 
     private fun playChamberPreview(nextShells: List<ShellType>) {
@@ -504,6 +540,7 @@ class GameViewModel : ViewModel() {
 
             while (previewShellQueue.isNotEmpty()) {
                 // Queue behavior: remove from the front one by one.
+                emitAudio(GameSoundEffect.LOAD_SHELL)
                 previewShellQueue = previewShellQueue.drop(1)
                 delay(SHELL_HIDE_STEP_DELAY)
             }
@@ -536,5 +573,13 @@ class GameViewModel : ViewModel() {
             delay(SHELL_HIDE_STEP_DELAY)
             showChamberPreview = false
         }
+    }
+
+    private fun emitAudio(effect: GameSoundEffect) {
+        audioEventIdCounter += 1
+        pendingAudioEvents = pendingAudioEvents + GameAudioEvent(
+            id = audioEventIdCounter,
+            effect = effect,
+        )
     }
 }

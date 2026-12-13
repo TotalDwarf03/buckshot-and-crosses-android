@@ -23,12 +23,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.buckshotandcrosses.R
+import com.example.buckshotandcrosses.ui.audio.BackgroundMusicPlayer
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 
 private const val PROJECT_URL = "https://github.com/TotalDwarf03/buckshot-and-crosses-android/"
 
 @Composable
 fun HomeScreen(onStartGame: () -> Unit) {
+    BackgroundMusicPlayer(rawResId = R.raw.home)
+
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
             Column(
