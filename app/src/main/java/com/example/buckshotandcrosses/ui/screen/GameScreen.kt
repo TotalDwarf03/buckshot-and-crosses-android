@@ -48,9 +48,9 @@ fun GameScreen(
     val gameViewModel: GameViewModel = viewModel()
     var showInventorySheet by remember { mutableStateOf(false) }
     val canUseItems = gameViewModel.state.turn == Turn.PLAYER &&
-            !gameViewModel.showChamberPreview &&
-            !gameViewModel.isPlayerDefeated &&
-            !gameViewModel.isPlayerVictorious
+        !gameViewModel.showChamberPreview &&
+        !gameViewModel.isPlayerDefeated &&
+        !gameViewModel.isPlayerVictorious
     val hasInventoryItems = gameViewModel.inventorySlots.any { it != null }
 
     LaunchedEffect(Unit) {
