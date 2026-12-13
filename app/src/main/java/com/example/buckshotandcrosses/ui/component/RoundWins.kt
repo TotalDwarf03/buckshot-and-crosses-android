@@ -44,4 +44,3 @@ private fun RoundWinsPreview() {
         RoundWins(currentRoundWins = 1, requiredRoundWins = 3)
     }
 }
-

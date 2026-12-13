@@ -134,4 +134,3 @@ private fun ShellIconPreview() {
         ShellIcon(shell = ShellType.X, size = 56.dp)
     }
 }
-
