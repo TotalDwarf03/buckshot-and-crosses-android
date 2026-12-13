@@ -146,6 +146,58 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+#### APK Signing
+
+The release workflow expects four GitHub Actions repository secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+These are used to sign the APK, verifying that its contents are actually from this project.
+
+To get these secrets:
+
+1. Create a signing keystore (if you do not already have one):
+
+    ```bash
+    keytool -genkeypair \
+      -v \
+      -keystore release-keystore.jks \
+      -storetype JKS \
+      -alias release \
+      -keyalg RSA \
+      -keysize 2048 \
+      -validity 10000
+    ```
+
+2. Inspect the keystore and confirm the alias:
+
+    ```bash
+    keytool -list -v -keystore release-keystore.jks
+    ```
+
+   Set `ANDROID_KEY_ALIAS` to the `Alias name` shown in the output.
+
+3. Encode the keystore for GitHub Secrets:
+
+    ```bash
+    base64 -w 0 release-keystore.jks
+    ```
+
+   If your `base64` command does not support `-w`, use:
+
+    ```bash
+    base64 release-keystore.jks | tr -d '\n'
+    ```
+
+   Use the command output as `ANDROID_KEYSTORE_BASE64`. The password values you entered when
+   creating
+   the keystore are used for `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`.
+
+4. These secrets can then be added to GitHub.
+
 ### Docs / Markdown
 
 Markdownlint is used to ensure documentation is consistently formatted.
