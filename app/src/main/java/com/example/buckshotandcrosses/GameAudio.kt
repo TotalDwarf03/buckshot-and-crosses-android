@@ -19,5 +19,3 @@ data class GameAudioEvent(
     val id: Long,
     val effect: GameSoundEffect,
 )
-
-

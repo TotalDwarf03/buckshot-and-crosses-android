@@ -64,5 +64,3 @@ fun GameSoundEffectPlayer(
         onEventConsumed(event.id)
     }
 }
-
-

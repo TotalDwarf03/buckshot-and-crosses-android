@@ -128,8 +128,11 @@ class GameViewModel : ViewModel() {
         )
 
         emitAudio(
-            if (nextShell == ShellType.BLANK) GameSoundEffect.BLANK_SHOT
-            else GameSoundEffect.LIVE_SHOT,
+            if (nextShell == ShellType.BLANK) {
+                GameSoundEffect.BLANK_SHOT
+            } else {
+                GameSoundEffect.LIVE_SHOT
+            },
         )
 
         announcePlayerShot(nextShell, resolution)
@@ -298,8 +301,11 @@ class GameViewModel : ViewModel() {
         )
 
         emitAudio(
-            if (dealerResolution.firedShell == ShellType.BLANK) GameSoundEffect.BLANK_SHOT
-            else GameSoundEffect.LIVE_SHOT,
+            if (dealerResolution.firedShell == ShellType.BLANK) {
+                GameSoundEffect.BLANK_SHOT
+            } else {
+                GameSoundEffect.LIVE_SHOT
+            },
         )
 
         announceDealerShot(dealerResolution)
