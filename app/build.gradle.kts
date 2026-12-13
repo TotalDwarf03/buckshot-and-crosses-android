@@ -3,6 +3,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val releaseVersionName =
+    (findProperty("RELEASE_VERSION_NAME") as String?)?.takeIf { it.isNotBlank() } ?: "1.0"
+val releaseVersionCode =
+    (findProperty("RELEASE_VERSION_CODE") as String?)?.toIntOrNull()?.takeIf { it > 0 } ?: 1
+
 android {
     namespace = "com.example.buckshotandcrosses"
     compileSdk {
@@ -13,8 +18,8 @@ android {
         applicationId = "com.example.buckshotandcrosses"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = releaseVersionCode
+        versionName = releaseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -25,6 +30,10 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            isDebuggable = false
+        }
+        debug {
+            isDebuggable = true
         }
     }
     compileOptions {
