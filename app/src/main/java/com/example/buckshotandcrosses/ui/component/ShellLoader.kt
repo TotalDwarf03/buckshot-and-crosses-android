@@ -31,6 +31,7 @@ private val PREVIEW_SHELL_GAP = 6.dp
 enum class ShellLoaderMode {
     CHAMBERING,
     PUMPING,
+    FLASHLIGHT,
 }
 
 @Composable
@@ -53,6 +54,7 @@ fun ShellLoader(
                     text = when (mode) {
                         ShellLoaderMode.CHAMBERING -> "Chambering shells..."
                         ShellLoaderMode.PUMPING -> "Pumping shotgun..."
+                        ShellLoaderMode.FLASHLIGHT -> "Checking chamber..."
                     },
                     autoSize = TextAutoSize.StepBased(maxFontSize = 20.sp),
                 )

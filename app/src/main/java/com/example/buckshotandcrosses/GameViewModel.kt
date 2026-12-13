@@ -5,14 +5,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.buckshotandcrosses.game.GameItem
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.INITIAL_PLAYER_HEALTH
 import com.example.buckshotandcrosses.game.INITIAL_ROUND_WINS
+import com.example.buckshotandcrosses.game.INVENTORY_SLOT_COUNT
 import com.example.buckshotandcrosses.game.MAX_PLAYER_HEALTH
 import com.example.buckshotandcrosses.game.REQUIRED_ROUND_WINS
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.ShotResolution
 import com.example.buckshotandcrosses.game.Turn
+import com.example.buckshotandcrosses.game.addItemToInventoryIfSpace
 import com.example.buckshotandcrosses.game.applyDealerRoundToPlayerHealth
 import com.example.buckshotandcrosses.game.applyPlayerRoundWinProgress
 import com.example.buckshotandcrosses.game.buildSortedShellPreview
@@ -71,12 +74,21 @@ class GameViewModel : ViewModel() {
     var isPlayerVictorious by mutableStateOf(false)
         private set
 
+    var inventorySlots by mutableStateOf(List<GameItem?>(INVENTORY_SLOT_COUNT) { null })
+        private set
+
+    private var isDealerTurnSkipped = false
+
     private var chamberPreviewJob: Job? = null
     private var dealerTurnJob: Job? = null
     private var turnHandoffJob: Job? = null
     private var hasStartedInitialPreview = false
     private var dialogueIdCounter = 0L
     private var lastDialogueShownAtMs = 0L
+
+    init {
+        addRandomItemToInventoryIfSpace()
+    }
 
     fun startInitialPreview() {
         if (hasStartedInitialPreview) return
@@ -156,6 +168,59 @@ class GameViewModel : ViewModel() {
         applyPump(currentTurn = Turn.PLAYER)
     }
 
+    fun useInventoryItem(slotIndex: Int): Boolean {
+        if (!canUseItems()) return false
+
+        val selectedItem = inventorySlots.getOrNull(slotIndex) ?: return false
+        val usedSuccessfully = when (selectedItem) {
+            GameItem.JAMMER -> useJammer()
+            GameItem.FLASHLIGHT -> useFlashlight()
+            GameItem.CIGARETTE_PACK -> useCigarettePack()
+            GameItem.EXPIRED_VODKA -> useExpiredVodka()
+        }
+
+        if (!usedSuccessfully) return false
+
+        inventorySlots = inventorySlots.toMutableList().apply {
+            this[slotIndex] = null
+        }
+        return true
+    }
+
+    // Inventory usage rules and item effects.
+    private fun canUseItems(): Boolean {
+        if (isPlayerVictorious || isPlayerDefeated) return false
+        if (showChamberPreview) return false
+        return state.turn == Turn.PLAYER
+    }
+
+    private fun useJammer(): Boolean {
+        isDealerTurnSkipped = true
+        return true
+    }
+
+    private fun useFlashlight(): Boolean {
+        val chamberedShell = state.shells.firstOrNull()
+        if (chamberedShell == null) return false
+        playFlashlightPreview(chamberedShell)
+        return true
+    }
+
+    private fun useCigarettePack(): Boolean {
+        playerHealth = (playerHealth + 1).coerceAtMost(maxPlayerHealth)
+        return true
+    }
+
+    private fun useExpiredVodka(): Boolean {
+        val shellsBefore = state.shells
+        applyPump(
+            currentTurn = Turn.PLAYER,
+            keepTurnAfterPump = true,
+            announcePumpDialogue = false,
+        )
+        return state.shells != shellsBefore
+    }
+
     fun dismissDealerDialogue() {
         dealerDialogue = null
     }
@@ -183,6 +248,19 @@ class GameViewModel : ViewModel() {
 
     private fun applyDealerTurn() {
         if (state.turn != Turn.DEALER) return
+
+        if (isDealerTurnSkipped) {
+            isDealerTurnSkipped = false
+            showDealerDialogue(DealerDialogueKey.SKIP)
+
+            turnHandoffJob?.cancel()
+            turnHandoffJob = viewModelScope.launch {
+                delay(DEALER_POST_ACTION_DELAY)
+                waitForDialogueReadTime()
+                state = state.copy(turn = Turn.PLAYER)
+            }
+            return
+        }
 
         if (shouldDealerPump(state.shells)) {
             applyPump(currentTurn = Turn.DEALER)
@@ -243,14 +321,23 @@ class GameViewModel : ViewModel() {
         }
     }
 
-    private fun applyPump(currentTurn: Turn) {
+    private fun applyPump(
+        currentTurn: Turn,
+        keepTurnAfterPump: Boolean = false,
+        announcePumpDialogue: Boolean = true,
+    ) {
         val pumpResolution = resolvePump(state.shells, currentTurn) ?: return
+        val nextTurn = if (keepTurnAfterPump && currentTurn == Turn.PLAYER) {
+            Turn.PLAYER
+        } else {
+            pumpResolution.nextTurn
+        }
         val dealerHandingBackTurn =
-            currentTurn == Turn.DEALER && pumpResolution.nextTurn == Turn.PLAYER
+            currentTurn == Turn.DEALER && nextTurn == Turn.PLAYER
         val visibleTurn = if (dealerHandingBackTurn) {
             Turn.DEALER
         } else {
-            pumpResolution.nextTurn
+            nextTurn
         }
 
         state = state.copy(
@@ -258,16 +345,18 @@ class GameViewModel : ViewModel() {
             turn = visibleTurn,
         )
 
-        announcePump(currentTurn, pumpResolution.ejectedShell)
+        if (announcePumpDialogue) {
+            announcePump(currentTurn, pumpResolution.ejectedShell)
+        }
 
         playPumpPreview(pumpResolution.ejectedShell)
 
         if (pumpResolution.remainingShells.isEmpty()) {
-            scheduleReloadAfterAnimations(pumpResolution.nextTurn)
+            scheduleReloadAfterAnimations(nextTurn)
             return
         }
 
-        if (pumpResolution.nextTurn == Turn.DEALER) {
+        if (nextTurn == Turn.DEALER) {
             scheduleDealerTurnAfterAnimations()
             return
         }
@@ -326,6 +415,7 @@ class GameViewModel : ViewModel() {
     private fun startNewRound() {
         val nextShells = generateShells()
         state = GameState(shells = nextShells, turn = Turn.PLAYER)
+        addRandomItemToInventoryIfSpace()
         playChamberPreview(nextShells)
     }
 
@@ -377,9 +467,21 @@ class GameViewModel : ViewModel() {
 
     private fun showDealerDialogue(key: DealerDialogueKey) {
         val message = chooseRandomDialogue(key)
+        showSystemDialogue(message)
+    }
+
+    private fun showSystemDialogue(message: String) {
         dialogueIdCounter += 1
         lastDialogueShownAtMs = System.currentTimeMillis()
         dealerDialogue = DealerDialogue(id = dialogueIdCounter, message = message)
+    }
+
+    private fun addRandomItemToInventoryIfSpace() {
+        val randomItem = GameItem.entries.random()
+        inventorySlots = addItemToInventoryIfSpace(
+            slots = inventorySlots,
+            itemToAdd = randomItem,
+        )
     }
 
     private fun playChamberPreview(nextShells: List<ShellType>) {
@@ -417,6 +519,19 @@ class GameViewModel : ViewModel() {
             showChamberPreview = true
             previewShellQueue = listOf(ejectedShell)
             delay(PUMP_HOLD_DELAY)
+            previewShellQueue = emptyList()
+            delay(SHELL_HIDE_STEP_DELAY)
+            showChamberPreview = false
+        }
+    }
+
+    private fun playFlashlightPreview(chamberedShell: ShellType) {
+        chamberPreviewJob?.cancel()
+        chamberPreviewJob = viewModelScope.launch {
+            shellLoaderMode = ShellLoaderMode.FLASHLIGHT
+            showChamberPreview = true
+            previewShellQueue = listOf(chamberedShell)
+            delay(SHELL_REVEAL_HOLD_DELAY)
             previewShellQueue = emptyList()
             delay(SHELL_HIDE_STEP_DELAY)
             showChamberPreview = false

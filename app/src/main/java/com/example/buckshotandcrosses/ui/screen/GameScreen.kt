@@ -11,8 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,11 +26,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.buckshotandcrosses.DealerDialogue
 import com.example.buckshotandcrosses.GameViewModel
+import com.example.buckshotandcrosses.game.GameItem
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.Turn
 import com.example.buckshotandcrosses.ui.component.DealerDialogueNotification
 import com.example.buckshotandcrosses.ui.component.Grid
+import com.example.buckshotandcrosses.ui.component.InventoryBottomSheet
 import com.example.buckshotandcrosses.ui.component.PlayerHealth
 import com.example.buckshotandcrosses.ui.component.PumpShotgun
 import com.example.buckshotandcrosses.ui.component.RoundWins
@@ -38,6 +46,12 @@ fun GameScreen(
     onPlayerVictorious: () -> Unit = {},
 ) {
     val gameViewModel: GameViewModel = viewModel()
+    var showInventorySheet by remember { mutableStateOf(false) }
+    val canUseItems = gameViewModel.state.turn == Turn.PLAYER &&
+            !gameViewModel.showChamberPreview &&
+            !gameViewModel.isPlayerDefeated &&
+            !gameViewModel.isPlayerVictorious
+    val hasInventoryItems = gameViewModel.inventorySlots.any { it != null }
 
     LaunchedEffect(Unit) {
         gameViewModel.startInitialPreview()
@@ -55,6 +69,20 @@ fun GameScreen(
         }
     }
 
+    if (showInventorySheet) {
+        InventoryBottomSheet(
+            inventorySlots = gameViewModel.inventorySlots,
+            canUseItems = canUseItems,
+            onUseItem = { slotIndex ->
+                val usedSuccessfully = gameViewModel.useInventoryItem(slotIndex)
+                if (usedSuccessfully) {
+                    showInventorySheet = false
+                }
+            },
+            onDismiss = { showInventorySheet = false },
+        )
+    }
+
     GameScreenContent(
         state = gameViewModel.state,
         previewShellQueue = gameViewModel.previewShellQueue,
@@ -63,6 +91,9 @@ fun GameScreen(
         dealerDialogue = gameViewModel.dealerDialogue,
         playerHealth = gameViewModel.playerHealth,
         maxPlayerHealth = gameViewModel.maxPlayerHealth,
+        inventorySlots = gameViewModel.inventorySlots,
+        isInventoryEnabled = hasInventoryItems,
+        onOpenInventory = { showInventorySheet = true },
         playerRoundWins = gameViewModel.playerRoundWins,
         requiredRoundWins = gameViewModel.requiredRoundWins,
         onCellClick = gameViewModel::onCellClick,
@@ -80,6 +111,9 @@ private fun GameScreenContent(
     dealerDialogue: DealerDialogue?,
     playerHealth: Int,
     maxPlayerHealth: Int,
+    inventorySlots: List<GameItem?>,
+    isInventoryEnabled: Boolean,
+    onOpenInventory: () -> Unit,
     playerRoundWins: Int,
     requiredRoundWins: Int,
     onCellClick: (Int) -> Unit,
@@ -108,12 +142,20 @@ private fun GameScreenContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.Start,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlayerHealth(
                         currentHealth = playerHealth,
                         maxHealth = maxPlayerHealth,
                     )
+
+                    TextButton(
+                        onClick = onOpenInventory,
+                        enabled = isInventoryEnabled && inventorySlots.any { it != null },
+                    ) {
+                        Text(text = "Inventory")
+                    }
                 }
             }
         },
@@ -167,6 +209,9 @@ private fun GameScreenPreview() {
             dealerDialogue = DealerDialogue(id = 1, message = "Dealer: Watch closely."),
             playerHealth = 2,
             maxPlayerHealth = 3,
+            inventorySlots = listOf(GameItem.JAMMER, null),
+            isInventoryEnabled = true,
+            onOpenInventory = {},
             playerRoundWins = 1,
             requiredRoundWins = 2,
             onCellClick = {},
