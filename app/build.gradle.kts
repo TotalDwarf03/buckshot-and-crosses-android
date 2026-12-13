@@ -27,7 +27,8 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
+                // Temporarily disabled: release build was crashing on startup and no device logs are available.
+                enable = false
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             isDebuggable = false
