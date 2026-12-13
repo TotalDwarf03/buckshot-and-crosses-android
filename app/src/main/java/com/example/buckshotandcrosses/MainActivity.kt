@@ -47,14 +47,21 @@ class MainActivity : ComponentActivity() {
                                     popUpTo(GAME_ROUTE) { inclusive = true }
                                 }
                             },
+                            onPlayerVictorious = {
+                                navController.navigate("$RESULT_ROUTE_BASE/$OUTCOME_WIN") {
+                                    popUpTo(GAME_ROUTE) { inclusive = true }
+                                }
+                            },
                         )
                     }
 
                     composable(
                         route = RESULT_ROUTE,
-                        arguments = listOf(navArgument(RESULT_OUTCOME_ARG) {
-                            type = NavType.StringType
-                        }),
+                        arguments = listOf(
+                            navArgument(RESULT_OUTCOME_ARG) {
+                                type = NavType.StringType
+                            },
+                        ),
                     ) { backStackEntry ->
                         val outcome = backStackEntry.arguments?.getString(RESULT_OUTCOME_ARG)
                         val didPlayerWin = outcome == OUTCOME_WIN

@@ -7,11 +7,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.INITIAL_PLAYER_HEALTH
+import com.example.buckshotandcrosses.game.INITIAL_ROUND_WINS
 import com.example.buckshotandcrosses.game.MAX_PLAYER_HEALTH
+import com.example.buckshotandcrosses.game.REQUIRED_ROUND_WINS
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.ShotResolution
 import com.example.buckshotandcrosses.game.Turn
 import com.example.buckshotandcrosses.game.applyDealerRoundToPlayerHealth
+import com.example.buckshotandcrosses.game.applyPlayerRoundWinProgress
 import com.example.buckshotandcrosses.game.buildSortedShellPreview
 import com.example.buckshotandcrosses.game.dealerTurn
 import com.example.buckshotandcrosses.game.generateShells
@@ -60,6 +63,14 @@ class GameViewModel : ViewModel() {
     var isPlayerDefeated by mutableStateOf(false)
         private set
 
+    var playerRoundWins by mutableStateOf(INITIAL_ROUND_WINS)
+        private set
+
+    val requiredRoundWins: Int = REQUIRED_ROUND_WINS
+
+    var isPlayerVictorious by mutableStateOf(false)
+        private set
+
     private var chamberPreviewJob: Job? = null
     private var dealerTurnJob: Job? = null
     private var turnHandoffJob: Job? = null
@@ -79,6 +90,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun onCellClick(index: Int) {
+        if (isPlayerVictorious) return
         if (isPlayerDefeated) return
         if (showChamberPreview) return
         if (state.turn != Turn.PLAYER) return
@@ -101,7 +113,26 @@ class GameViewModel : ViewModel() {
 
         announcePlayerShot(nextShell, resolution)
 
-        if (resolution.isWin || resolution.isDraw) {
+        if (resolution.isWin) {
+            val roundWinProgress = applyPlayerRoundWinProgress(
+                currentRoundWins = playerRoundWins,
+                playerWonRound = true,
+            )
+            playerRoundWins = roundWinProgress.currentRoundWins
+
+            viewModelScope.launch {
+                delay(ROUND_RESET_DELAY)
+
+                if (roundWinProgress.isPlayerVictorious) {
+                    isPlayerVictorious = true
+                } else {
+                    startNewRound()
+                }
+            }
+            return
+        }
+
+        if (resolution.isDraw) {
             viewModelScope.launch {
                 delay(ROUND_RESET_DELAY)
                 startNewRound()
@@ -117,6 +148,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun pumpShotgun() {
+        if (isPlayerVictorious) return
         if (isPlayerDefeated) return
         if (showChamberPreview) return
         if (state.turn != Turn.PLAYER) return

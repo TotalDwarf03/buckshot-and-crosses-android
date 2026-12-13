@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Scaffold
@@ -25,12 +27,16 @@ import com.example.buckshotandcrosses.ui.component.DealerDialogueNotification
 import com.example.buckshotandcrosses.ui.component.Grid
 import com.example.buckshotandcrosses.ui.component.PlayerHealth
 import com.example.buckshotandcrosses.ui.component.PumpShotgun
+import com.example.buckshotandcrosses.ui.component.RoundWins
 import com.example.buckshotandcrosses.ui.component.ShellLoader
 import com.example.buckshotandcrosses.ui.component.ShellLoaderMode
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 
 @Composable
-fun GameScreen(onPlayerDefeated: () -> Unit = {}) {
+fun GameScreen(
+    onPlayerDefeated: () -> Unit = {},
+    onPlayerVictorious: () -> Unit = {},
+) {
     val gameViewModel: GameViewModel = viewModel()
 
     LaunchedEffect(Unit) {
@@ -43,6 +49,12 @@ fun GameScreen(onPlayerDefeated: () -> Unit = {}) {
         }
     }
 
+    LaunchedEffect(gameViewModel.isPlayerVictorious) {
+        if (gameViewModel.isPlayerVictorious) {
+            onPlayerVictorious()
+        }
+    }
+
     GameScreenContent(
         state = gameViewModel.state,
         previewShellQueue = gameViewModel.previewShellQueue,
@@ -51,6 +63,8 @@ fun GameScreen(onPlayerDefeated: () -> Unit = {}) {
         dealerDialogue = gameViewModel.dealerDialogue,
         playerHealth = gameViewModel.playerHealth,
         maxPlayerHealth = gameViewModel.maxPlayerHealth,
+        playerRoundWins = gameViewModel.playerRoundWins,
+        requiredRoundWins = gameViewModel.requiredRoundWins,
         onCellClick = gameViewModel::onCellClick,
         onPumpShotgun = gameViewModel::pumpShotgun,
         onDismissDialogue = gameViewModel::dismissDealerDialogue,
@@ -66,6 +80,8 @@ private fun GameScreenContent(
     dealerDialogue: DealerDialogue?,
     playerHealth: Int,
     maxPlayerHealth: Int,
+    playerRoundWins: Int,
+    requiredRoundWins: Int,
     onCellClick: (Int) -> Unit,
     onPumpShotgun: () -> Unit,
     onDismissDialogue: () -> Unit,
@@ -121,6 +137,13 @@ private fun GameScreenContent(
                     canShoot = canPlayerAct,
                     onCellClick = onCellClick,
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                RoundWins(
+                    currentRoundWins = playerRoundWins,
+                    requiredRoundWins = requiredRoundWins,
+                )
             }
         }
     }
@@ -144,6 +167,8 @@ private fun GameScreenPreview() {
             dealerDialogue = DealerDialogue(id = 1, message = "Dealer: Watch closely."),
             playerHealth = 2,
             maxPlayerHealth = 3,
+            playerRoundWins = 1,
+            requiredRoundWins = 2,
             onCellClick = {},
             onPumpShotgun = {},
             onDismissDialogue = {},
