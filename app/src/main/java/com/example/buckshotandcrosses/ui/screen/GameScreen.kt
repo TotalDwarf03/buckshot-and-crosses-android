@@ -3,8 +3,11 @@ package com.example.buckshotandcrosses.ui.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,17 +23,24 @@ import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.Turn
 import com.example.buckshotandcrosses.ui.component.DealerDialogueNotification
 import com.example.buckshotandcrosses.ui.component.Grid
+import com.example.buckshotandcrosses.ui.component.PlayerHealth
 import com.example.buckshotandcrosses.ui.component.PumpShotgun
 import com.example.buckshotandcrosses.ui.component.ShellLoader
 import com.example.buckshotandcrosses.ui.component.ShellLoaderMode
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 
 @Composable
-fun GameScreen() {
+fun GameScreen(onPlayerDefeated: () -> Unit = {}) {
     val gameViewModel: GameViewModel = viewModel()
 
     LaunchedEffect(Unit) {
         gameViewModel.startInitialPreview()
+    }
+
+    LaunchedEffect(gameViewModel.isPlayerDefeated) {
+        if (gameViewModel.isPlayerDefeated) {
+            onPlayerDefeated()
+        }
     }
 
     GameScreenContent(
@@ -39,6 +49,8 @@ fun GameScreen() {
         showChamberPreview = gameViewModel.showChamberPreview,
         shellLoaderMode = gameViewModel.shellLoaderMode,
         dealerDialogue = gameViewModel.dealerDialogue,
+        playerHealth = gameViewModel.playerHealth,
+        maxPlayerHealth = gameViewModel.maxPlayerHealth,
         onCellClick = gameViewModel::onCellClick,
         onPumpShotgun = gameViewModel::pumpShotgun,
         onDismissDialogue = gameViewModel::dismissDealerDialogue,
@@ -52,6 +64,8 @@ private fun GameScreenContent(
     showChamberPreview: Boolean,
     shellLoaderMode: ShellLoaderMode,
     dealerDialogue: DealerDialogue?,
+    playerHealth: Int,
+    maxPlayerHealth: Int,
     onCellClick: (Int) -> Unit,
     onPumpShotgun: () -> Unit,
     onDismissDialogue: () -> Unit,
@@ -71,6 +85,21 @@ private fun GameScreenContent(
                 onPumpShotgun = onPumpShotgun,
                 enabled = canPlayerAct && state.shells.isNotEmpty(),
             )
+        },
+        bottomBar = {
+            BottomAppBar {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    PlayerHealth(
+                        currentHealth = playerHealth,
+                        maxHealth = maxPlayerHealth,
+                    )
+                }
+            }
         },
     ) { innerPadding ->
         Box(modifier = Modifier.padding(innerPadding)) {
@@ -113,6 +142,8 @@ private fun GameScreenPreview() {
             showChamberPreview = true,
             shellLoaderMode = ShellLoaderMode.CHAMBERING,
             dealerDialogue = DealerDialogue(id = 1, message = "Dealer: Watch closely."),
+            playerHealth = 2,
+            maxPlayerHealth = 3,
             onCellClick = {},
             onPumpShotgun = {},
             onDismissDialogue = {},

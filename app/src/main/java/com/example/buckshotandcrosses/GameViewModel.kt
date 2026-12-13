@@ -6,9 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.buckshotandcrosses.game.GameState
+import com.example.buckshotandcrosses.game.INITIAL_PLAYER_HEALTH
+import com.example.buckshotandcrosses.game.MAX_PLAYER_HEALTH
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.game.ShotResolution
 import com.example.buckshotandcrosses.game.Turn
+import com.example.buckshotandcrosses.game.applyDealerRoundToPlayerHealth
 import com.example.buckshotandcrosses.game.buildSortedShellPreview
 import com.example.buckshotandcrosses.game.dealerTurn
 import com.example.buckshotandcrosses.game.generateShells
@@ -49,6 +52,14 @@ class GameViewModel : ViewModel() {
     var dealerDialogue by mutableStateOf<DealerDialogue?>(null)
         private set
 
+    var playerHealth by mutableStateOf(INITIAL_PLAYER_HEALTH)
+        private set
+
+    val maxPlayerHealth: Int = MAX_PLAYER_HEALTH
+
+    var isPlayerDefeated by mutableStateOf(false)
+        private set
+
     private var chamberPreviewJob: Job? = null
     private var dealerTurnJob: Job? = null
     private var turnHandoffJob: Job? = null
@@ -68,6 +79,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun onCellClick(index: Int) {
+        if (isPlayerDefeated) return
         if (showChamberPreview) return
         if (state.turn != Turn.PLAYER) return
         if (state.board[index] != null) return
@@ -105,6 +117,7 @@ class GameViewModel : ViewModel() {
     }
 
     fun pumpShotgun() {
+        if (isPlayerDefeated) return
         if (showChamberPreview) return
         if (state.turn != Turn.PLAYER) return
 
@@ -155,7 +168,28 @@ class GameViewModel : ViewModel() {
 
         announceDealerShot(dealerResolution)
 
-        if (dealerResolution.isWin || dealerResolution.isDraw) {
+        if (dealerResolution.isWin) {
+            val healthState = applyDealerRoundToPlayerHealth(
+                currentHealth = playerHealth,
+                dealerWon = true,
+            )
+            playerHealth = healthState.currentHealth
+
+            viewModelScope.launch {
+                delay(DEALER_POST_ACTION_DELAY)
+                waitForDialogueReadTime()
+
+                if (healthState.isPlayerDefeated) {
+                    isPlayerDefeated = true
+                } else {
+                    delay(ROUND_RESET_DELAY)
+                    startNewRound()
+                }
+            }
+            return
+        }
+
+        if (dealerResolution.isDraw) {
             viewModelScope.launch {
                 delay(DEALER_POST_ACTION_DELAY)
                 waitForDialogueReadTime()
