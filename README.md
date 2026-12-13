@@ -11,7 +11,15 @@ University of South Wales (USW).
 The curriculum for the module can be found
 here: [IS3S664 - Advanced Internet and Mobile Computing](https://curriculum.southwales.ac.uk/Module/Details?moduleId=MOD009108)
 
-## Disclaimer
+## Getting Started
+
+To get started with the project, clone down the repository and open it in Android Studio.
+Alternatively, if on an android device, the playable APK is available within the releases for this
+project.
+
+## Disclaimers
+
+### Documentation
 
 Since this is a rebuild of the web game, documentation around the game itself (i.e. dealer logic /
 items)
@@ -21,13 +29,27 @@ Android specific implementation.
 If you want more information about the game, please see the original project repository linked
 above.
 
-## Getting Started
+### Accessibility and Support
 
-TODO
+**Please Note:** This game only supports playing in portrait. Accessibility and compatibility
+with a range of devices has not been fully considered or tested.
+
+This game has been developed using Android Studio's Medium Phone which is 1080 x 2400px.
+Additionally, this has been play tested using a OnePlus 13, being 1440 x 3168px.
 
 ## About the Game
 
-TODO
+Buckshot and Crosses is a single-player game that combines a 3×3 Noughts and Crosses board with a
+shotgun loaded with random X, O, and blank shells. The player and the dealer take turns firing at
+empty squares; the shooter who completes a line of three matching marks wins the round.
+
+The player must win 2 rounds to win the game. The player starts with two health points and can
+collect single-use items to change the odds.
+
+Simply click `Start Game` to begin playing.
+
+> Further information about the game and its mechanics can be found in the original web version of
+> the project linked above.
 
 ## CI
 
@@ -110,6 +132,19 @@ Apply formatting fixes locally:
 Review and stage the resulting changes before committing. Android Studio's
 built-in formatter may differ from these rules; Spotless is the source of truth
 for CI.
+
+### Publishing
+
+The project makes use of a [release-apk workflow](./.github/workflows/release-apk.yml) to build and
+publish the application to GitHub Releases.
+
+A new release can be triggered by tagging and pushing said tag to remote.
+The tag must be in the format `vX.Y.Z` inline with semantic versioning.
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
 ### Docs / Markdown
 
