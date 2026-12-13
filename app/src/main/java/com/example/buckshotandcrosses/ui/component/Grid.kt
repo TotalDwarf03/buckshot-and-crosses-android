@@ -1,5 +1,6 @@
 package com.example.buckshotandcrosses.ui.component
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -7,17 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.buckshotandcrosses.R
 import com.example.buckshotandcrosses.game.GameState
 import com.example.buckshotandcrosses.game.ShellType
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
@@ -46,7 +45,6 @@ fun Grid(
     }
 }
 
-// TODO: Update shell icon for real game art
 @Composable
 fun ShellIcon(
     shell: ShellType,
@@ -62,11 +60,10 @@ fun ShellIcon(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = shell.label,
-            autoSize = TextAutoSize.StepBased(maxFontSize = 26.sp),
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface,
+        Image(
+            painter = painterResource(id = shell.loaderDrawableRes),
+            contentDescription = shell.loaderContentDescription,
+            modifier = Modifier.size(size * 0.75f),
         )
     }
 }
@@ -81,16 +78,27 @@ fun Cell(symbol: ShellType?, canClick: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         if (symbol != null) {
-            ShellIcon(shell = symbol, size = 60.dp)
+            Image(
+                painter = painterResource(id = symbol.loaderDrawableRes),
+                contentDescription = symbol.loaderContentDescription,
+                modifier = Modifier.size(60.dp),
+            )
         }
     }
 }
 
-private val ShellType.label: String
+private val ShellType.loaderDrawableRes: Int
     get() = when (this) {
-        ShellType.X -> "x"
-        ShellType.O -> "o"
-        ShellType.BLANK -> "blank"
+        ShellType.X -> R.drawable.x_shell
+        ShellType.O -> R.drawable.o_shell
+        ShellType.BLANK -> R.drawable.blank_shell
+    }
+
+private val ShellType.loaderContentDescription: String
+    get() = when (this) {
+        ShellType.X -> "X shell"
+        ShellType.O -> "O shell"
+        ShellType.BLANK -> "Blank shell"
     }
 
 @Preview(showBackground = true)
@@ -118,3 +126,12 @@ private fun CellPreview() {
         Cell(symbol = ShellType.O, canClick = false, onClick = {})
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun ShellIconPreview() {
+    BuckshotAndCrossesTheme {
+        ShellIcon(shell = ShellType.X, size = 56.dp)
+    }
+}
+

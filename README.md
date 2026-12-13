@@ -126,6 +126,14 @@ npx markdownlint . --fix
 
 This will lint all Markdown files in the project and automatically fix any issues that can be fixed.
 
+## AI Usage Disclaimer
+
+AI has been used in this project to assist in the following areas:
+
+- Art and graphics generation (i.e. game assets, branding, etc.)
+
+Everything else has been implemented by hand.
+
 ## Credits and Acknowledgements
 
 - Game inspired

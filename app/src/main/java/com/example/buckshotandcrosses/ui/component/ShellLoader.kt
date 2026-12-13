@@ -103,3 +103,28 @@ private fun ShellLoaderPreview() {
         )
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun ShellLoaderPumpingPreview() {
+    BuckshotAndCrossesTheme {
+        ShellLoader(
+            previewShellQueue = listOf(ShellType.BLANK, ShellType.O),
+            showChamberPreview = true,
+            mode = ShellLoaderMode.PUMPING,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ShellLoaderHiddenPreview() {
+    BuckshotAndCrossesTheme {
+        ShellLoader(
+            previewShellQueue = emptyList(),
+            showChamberPreview = false,
+            mode = ShellLoaderMode.CHAMBERING,
+        )
+    }
+}
+

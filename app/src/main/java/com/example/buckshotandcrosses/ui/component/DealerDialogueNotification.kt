@@ -76,12 +76,12 @@ fun DealerDialogueNotification(
                                 .fillMaxWidth()
                                 .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             Image(
-                                painter = painterResource(id = R.drawable.buckshot_and_crosses_logo),
+                                painter = painterResource(id = R.drawable.dealer),
                                 contentDescription = "Dealer avatar",
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(52.dp),
                             )
 
                             AnimatedContent(
