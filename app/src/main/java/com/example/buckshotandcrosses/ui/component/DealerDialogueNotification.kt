@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -29,10 +28,10 @@ import com.example.buckshotandcrosses.DealerDialogue
 import com.example.buckshotandcrosses.R
 import com.example.buckshotandcrosses.ui.theme.BuckshotAndCrossesTheme
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEALER_DIALOGUE_AUTO_DISMISS_MS = 4_000L
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DealerDialogueNotification(
     dialogue: DealerDialogue?,
@@ -45,7 +44,7 @@ fun DealerDialogueNotification(
         val dismissState = rememberSwipeToDismissBoxState()
 
         LaunchedEffect(Unit) {
-            delay(DEALER_DIALOGUE_AUTO_DISMISS_MS)
+            delay(DEALER_DIALOGUE_AUTO_DISMISS_MS.milliseconds)
             onDismiss()
         }
 

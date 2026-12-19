@@ -1,6 +1,7 @@
 package com.example.buckshotandcrosses
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -40,7 +41,7 @@ private val PUMP_TO_RELOAD_PAUSE_DELAY = 550.milliseconds
 private val ANIMATION_POLL_DELAY = 16.milliseconds
 private val DEALER_THINKING_DELAY = 850.milliseconds
 private val DEALER_POST_ACTION_DELAY = 900.milliseconds
-private val DEALER_DIALOGUE_READ_DELAY_MS = 1_800L
+private const val DEALER_DIALOGUE_READ_DELAY_MS = 1_800L
 
 class GameViewModel : ViewModel() {
     var state by mutableStateOf(GameState(shells = generateShells()))
@@ -58,7 +59,7 @@ class GameViewModel : ViewModel() {
     var dealerDialogue by mutableStateOf<DealerDialogue?>(null)
         private set
 
-    var playerHealth by mutableStateOf(INITIAL_PLAYER_HEALTH)
+    var playerHealth by mutableIntStateOf(INITIAL_PLAYER_HEALTH)
         private set
 
     val maxPlayerHealth: Int = MAX_PLAYER_HEALTH
@@ -66,7 +67,7 @@ class GameViewModel : ViewModel() {
     var isPlayerDefeated by mutableStateOf(false)
         private set
 
-    var playerRoundWins by mutableStateOf(INITIAL_ROUND_WINS)
+    var playerRoundWins by mutableIntStateOf(INITIAL_ROUND_WINS)
         private set
 
     val requiredRoundWins: Int = REQUIRED_ROUND_WINS
@@ -214,8 +215,7 @@ class GameViewModel : ViewModel() {
     }
 
     private fun useFlashlight(): Boolean {
-        val chamberedShell = state.shells.firstOrNull()
-        if (chamberedShell == null) return false
+        val chamberedShell = state.shells.firstOrNull() ?: return false
         playFlashlightPreview(chamberedShell)
         emitAudio(GameSoundEffect.FLASHLIGHT)
         return true
